@@ -1,0 +1,31 @@
+name: Bijnor Daily Forecast
+on:
+  schedule:
+    - cron: "30 */6 * * *"
+  workflow_dispatch:
+
+jobs:
+  forecast:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - name: Install system deps
+        run: sudo apt-get update && sudo apt-get install -y libpango-1.0-0 libcairo2
+      - name: Install Python deps
+        run: pip install -r requirements.txt
+      - name: Run engine
+        env:
+          CALLMEBOT_PHONE: ${{ secrets.CALLMEBOT_PHONE }}
+          CALLMEBOT_APIKEY: ${{ secrets.CALLMEBOT_APIKEY }}
+        run: python -m src.main
+      - name: Push docs
+        run: |
+          git config user.name "bijnor-bot"
+          git config user.email "bot@bijnor.local"
+          git add docs/ data/cache/ || true
+          git commit -m "auto: forecast $(date -u +%F_%H)" || echo "nothing"
+          git push
