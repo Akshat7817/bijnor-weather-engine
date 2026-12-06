@@ -13,19 +13,19 @@ GRID_POINTS = {
 TIMEZONE = "Asia/Kolkata"
 
 OPEN_METEO_URL = "https://api.open-meteo.com/v1/forecast"
-MODELS = ["ecmwf_ifs025", "gfs_global", "icon_global"]
+MODELS = ["gfs_global", "ecmwf_ifs025", "icon_global"]
 
+# Valid Open-Meteo variables supported across models
 HOURLY_VARS = [
     "temperature_2m", "dew_point_2m", "relative_humidity_2m",
     "surface_pressure", "precipitation", "cloud_cover",
     "wind_speed_10m", "wind_direction_10m",
-    "cape", "cin", "lifted_index",
+    "cape",
     "wind_speed_850hPa", "wind_direction_850hPa",
     "wind_speed_500hPa", "wind_direction_500hPa",
     "geopotential_height_500hPa",
-    "vertical_velocity_700hPa",
-    "vertical_velocity_500hPa",
-    "precipitable_water",
+    "temperature_850hPa", "temperature_500hPa",
+    "relative_humidity_700hPa",
 ]
 DAILY_VARS = ["precipitation_sum", "temperature_2m_max", "temperature_2m_min"]
 
