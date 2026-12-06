@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="hi">
+<head><meta charset="utf-8">
+<style>
+  body { font-family: 'Noto Sans Devanagari', Arial, sans-serif; padding: 20px; color: #1d3557; }
+  .author-header { text-align: center; border-bottom: 3px solid #1d3557; padding-bottom: 10px; margin-bottom: 20px; }
+  .author-name { font-size: 28px; font-weight: bold; margin: 0; }
+  .author-title { font-size: 14px; color: #457b9d; font-weight: 600; }
+  h3 { color: #457b9d; border-bottom: 2px solid #a8dadc; padding-bottom: 5px; }
+  .badge { display: inline-block; padding: 8px 16px; border-radius: 20px; color: white; font-weight: bold; margin-bottom: 10px; }
+  .low { background: #2a9d8f; } .moderate { background: #f4a261; } .heavy { background: #e76f51; } .extreme { background: #9d0208; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .card { background: #f1faee; padding: 10px; border-radius: 8px; border-left: 4px solid #457b9d; }
+  .foot { margin-top: 30px; font-size: 12px; color: #555; border-top: 2px solid #a8dadc; padding-top: 10px; text-align: center; }
+</style></head>
+<body>
+<div class="author-header">
+  <div class="author-name">अक्षत कौशिक</div>
+  <div class="author-title">जलवायु विशेषज्ञ</div>
+</div>
+<h2>🌦️ बिजनौर AI मौसम रिपोर्ट</h2>
+<p><b>{{ now }} IST</b> · मौसम: {{ season_hi }}</p>
+<p><span class="badge {{ label_class }}">{{ label_hi }}</span> &nbsp; <b>P = {{ prob_pct }}%</b></p>
+
+<h3>📌 मुख्य संकेत</h3>
+<div class="grid">
+  <div class="card">दबाव गिरावट: <b>{{ mslp }} hPa</b></div>
+  <div class="card">850 हवा: <b>{{ w850 }}</b></div>
+  <div class="card">MUCAPE: <b>{{ cape }} J/kg</b></div>
+  <div class="card">ओसांक: <b>{{ td }}°C</b></div>
+</div>
+
+<h3>🧠 विश्लेषण</h3>
+<ul>{% for line in analysis_hi %}<li>{{ line }}</li>{% endfor %}</ul>
+
+{% if suppressors %}
+<h3>🚫 अलर्ट रोकने वाली स्थिति</h3>
+<div style="background:#ffe5e5; padding:10px; border-left:4px solid #d00000;">{{ suppressors | join('<br>') | safe }}</div>
+{% endif %}
+
+<h3>💡 सलाह</h3>
+<p>{{ advice }}</p>
+
+<div class="foot">
+  तैयारकर्ता: <b>अक्षत कौशिक</b> · जलवायु विशेषज्ञ<br>
+  2017–2026 के 9 वर्षों के अनुभव पर आधारित
+</div>
+</body></html>
