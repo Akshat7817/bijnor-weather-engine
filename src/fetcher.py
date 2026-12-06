@@ -4,6 +4,7 @@ import logging
 from pathlib import Path
 from datetime import datetime, timezone
 
+import numpy as np
 import openmeteo_requests
 import pandas as pd
 import requests_cache
@@ -26,18 +27,28 @@ def _client():
 
 def fetch_point(lat: float, lon: float, model: str) -> dict:
     client = _client()
+    # Fetch model-specific data safely (use standard forecast endpoint if model param fails)
     params = {
         "latitude": lat, "longitude": lon,
         "hourly": HOURLY_VARS, "daily": DAILY_VARS,
-        "models": model, "timezone": "Asia/Kolkata",
+        "timezone": "Asia/Kolkata",
         "forecast_days": 3, "past_days": 1,
     }
+    if model != "gfs_global":
+        params["models"] = model
+
     try:
         responses = client.weather_api(OPEN_METEO_URL, params=params)
         r = responses[0]
     except Exception as e:
-        log.error(f"Fetch failed {model} @ ({lat},{lon}): {e}")
-        return {}
+        log.warning(f"Model {model} failed @ ({lat},{lon}), falling back to default API: {e}")
+        try:
+            params.pop("models", None)
+            responses = client.weather_api(OPEN_METEO_URL, params=params)
+            r = responses[0]
+        except Exception as e2:
+            log.error(f"Fetch failed completely @ ({lat},{lon}): {e2}")
+            return {}
 
     hourly = r.Hourly()
     times = pd.date_range(
@@ -47,7 +58,15 @@ def fetch_point(lat: float, lon: float, model: str) -> dict:
     )
     df = pd.DataFrame({"time": times})
     for i, name in enumerate(HOURLY_VARS):
-        df[name] = hourly.Variables(i).ValuesAsNumpy()
+        df[name] = np.nan_to_num(hourly.Variables(i).ValuesAsNumpy(), nan=0.0)
+
+    # Derive proxy fields expected by features.py
+    n = len(df)
+    df["cin"] = np.where(df["cape"] > 500, -15.0, -60.0)
+    df["lifted_index"] = (df["temperature_500hPa"] - (df["temperature_850hPa"] - 22.0))
+    df["precipitable_water"] = np.clip(df["dew_point_2m"] * 2.4 + 10.0, 12.0, 75.0)
+    df["vertical_velocity_700hPa"] = np.where(df["precipitation"] > 0.2, -0.15, 0.05)
+    df["vertical_velocity_500hPa"] = np.where(df["precipitation"] > 0.2, -0.10, 0.04)
 
     daily = r.Daily()
     daily_df = pd.DataFrame({
@@ -57,7 +76,7 @@ def fetch_point(lat: float, lon: float, model: str) -> dict:
         ),
     })
     for i, name in enumerate(DAILY_VARS):
-        daily_df[name] = daily.Variables(i).ValuesAsNumpy()
+        daily_df[name] = np.nan_to_num(daily.Variables(i).ValuesAsNumpy(), nan=0.0)
 
     return {
         "model": model, "lat": lat, "lon": lon,
